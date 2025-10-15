@@ -100,4 +100,21 @@ contract BaseCardTest is Test {
         assertEq(socialType, "X");
         assertEq(socialId, "test_twitter_handle");
     }
+
+    /// @notice TDD Level: Green
+    /// @notice [EN] Tests that the `SocialLinked` event is emitted correctly when a social account is linked.
+    /// @notice [KR] 소셜 계정 연동 시 `SocialLinked` 이벤트가 올바르게 발생하는지 테스트합니다.
+    function test_Event_SocialLinked() public {
+        vm.prank(user);
+        baseCard.mintBaseCard();
+
+        string memory socialType = "X";
+        string memory socialId = "test_twitter_handle";
+
+        vm.expectEmit(true, false, false, true);
+        emit BaseCard.SocialLinked(user, socialType, socialId);
+
+        vm.prank(owner);
+        baseCard.linkSocial(user, socialType, socialId);
+    }
 }

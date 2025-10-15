@@ -84,6 +84,10 @@ contract BaseCard is ERC721, Ownable {
     /// @notice [KR] BaseCard NFT를 소유하지 않은 유저에 대해 작업을 시도할 때 발생하는 에러입니다.
     error NotNFTOwner();
 
+    /// @notice [EN] Thrown when attempting to deploy the contract with a zero address for the token.
+    /// @notice [KR] 토큰 주소로 0번 주소를 사용하여 컨트랙트 배포를 시도할 때 발생하는 에러입니다.
+    error InvalidCardTokenAddress();
+
     // =============================================================
     //                           생성자
     // =============================================================
@@ -94,6 +98,9 @@ contract BaseCard is ERC721, Ownable {
     constructor(
         address _cardTokenAddress
     ) ERC721("BaseCard", "BC") Ownable(msg.sender) {
+        if (_cardTokenAddress == address(0)) {
+            revert InvalidCardTokenAddress();
+        }
         cardToken = IERC20(_cardTokenAddress);
     }
 

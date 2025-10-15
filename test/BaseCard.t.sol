@@ -24,7 +24,7 @@ contract BaseCardTest is Test {
         LINK_2_EARN_AMOUNT = baseCard.LINK_2_EARN_AMOUNT();
 
         uint8 decimals = baseCard.CARD_DECIMALS();
-        cardToken.transfer(address(baseCard), 1_000_000 * (10**decimals));
+        cardToken.transfer(address(baseCard), 1_000_000 * (10 ** decimals));
     }
 
     /// @notice TDD Level: Green
@@ -116,5 +116,13 @@ contract BaseCardTest is Test {
 
         vm.prank(owner);
         baseCard.linkSocial(user, socialType, socialId);
+    }
+
+    /// @notice TDD Level: Red
+    /// @notice [EN] Tests that the contract deployment reverts if the card token address is address(0).
+    /// @notice [KR] 카드 토큰 주소가 0번 주소일 경우 컨트랙트 배포가 실패하는지 테스트합니다.
+    function test_RevertWhen_DeployWithZeroAddress() public {
+        vm.expectRevert(BaseCard.InvalidCardTokenAddress.selector);
+        new BaseCard(address(0));
     }
 }

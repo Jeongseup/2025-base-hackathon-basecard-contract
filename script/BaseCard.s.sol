@@ -7,7 +7,7 @@ import {BaseCard} from "../src/BaseCard.sol";
 
 contract DeployBaseCard is Script {
     function run() external returns (address, address) {
-        vm.startBroadcast();
+        vm.startBroadcast(msg.sender);
 
         // 1. Deploy CardToken
         CardToken cardToken = new CardToken(msg.sender);
@@ -18,9 +18,12 @@ contract DeployBaseCard is Script {
         console.log("BaseCard deployed at:", address(baseCard));
 
         // 3. Transfer some CARD tokens to BaseCard contract for rewards
-        uint256 initialRewardPool = 1_000_000 * 1e6; // 1,000,000 CARD
+        uint256 initialRewardPool = 1_000_000 * 1e18; // 1,000,000 CARD
         cardToken.transfer(address(baseCard), initialRewardPool);
-        console.log("Transferred %s CARD to BaseCard contract", initialRewardPool / 1e6);
+        console.log(
+            "Transferred %s CARD to BaseCard contract",
+            initialRewardPool / 1e18
+        );
 
         vm.stopBroadcast();
         return (address(cardToken), address(baseCard));

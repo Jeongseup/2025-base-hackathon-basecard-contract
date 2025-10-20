@@ -19,6 +19,9 @@ import "@openzeppelin/contracts/utils/Strings.sol";
  *         소셜 미디어 계정을 연결하여 추가 토큰을 획득할 수 있습니다(Link-to-Earn).
  */
 contract BaseCard is ERC721, Ownable {
+    // tokenId를 문자열로 변환하기 위해 사용
+    using Strings for uint256;
+
     // =============================================================
     //                          타입 정의
     // =============================================================
@@ -183,7 +186,7 @@ contract BaseCard is ERC721, Ownable {
         _socials[_tokenId][_key] = _value;
 
         // Link-to-Earn: Reward the user with CARD tokens.
-        cardToken.transfer(_user, LINK_2_EARN_AMOUNT);
+        cardToken.transfer(msg.sender, LINK_2_EARN_AMOUNT);
 
         emit SocialLinked(_tokenId, _key, _value);
     }
@@ -228,7 +231,9 @@ contract BaseCard is ERC721, Ownable {
     function tokenURI(
         uint256 _tokenId
     ) public view override returns (string memory) {
-        _requireOwned(_tokenId);
+        if (_tokenId == 0 || _tokenId >= _nextTokenId) {
+            revert InvalidTokenId(_tokenId);
+        }
         Profile memory profile = _profiles[_tokenId];
 
         // 소셜 링크는 가스 효율을 위해 JSON에 직접 포함하지 않습니다.

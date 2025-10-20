@@ -26,9 +26,10 @@ contract BaseCard is ERC721, Ownable {
     //                          타입 정의
     // =============================================================
 
-    /// @notice [EN] Represents a user's profile information.
-    /// @notice [KR] 사용자의 핵심 프로필 정보를 담는 구조체입니다.
-    struct Profile {
+    /// @notice [EN] Represents the data for a user's business card.
+    /// @notice [KR] 사용자의 비즈니스 명함에 담기는 데이터를 나타내는 구조체입니다.
+    struct CardData {
+        // Or CardInfo
         string nickname;
         string bio;
         string imageURI;
@@ -40,7 +41,7 @@ contract BaseCard is ERC721, Ownable {
     // =============================================================
 
     uint256 private _nextTokenId = 1;
-    mapping(uint256 => Profile) private _profiles;
+    mapping(uint256 => CardData) private _cardData;
     mapping(address => bool) public hasMinted;
 
     /// @notice [EN] A double mapping of [TokenID -> [Social Key -> Social Value]].
@@ -157,14 +158,14 @@ contract BaseCard is ERC721, Ownable {
 
     /// @notice [EN] Mints a new BaseCard NFT for the caller. The caller receives a `MINT_2_EARN_AMOUNT` of CARD tokens. Reverts if the user has already minted a card.
     /// @notice [KR] 호출자를 위해 새로운 BaseCard NFT를 민팅합니다. 호출자는 `MINT_2_EARN_AMOUNT` 만큼의 CARD 토큰을 받습니다. 유저가 이미 민팅했다면 실행이 취소됩니다.
-    function mintBaseCard(Profile memory _initialProfile) external {
+    function mintBaseCard(CardData memory _initialCardData) external {
         if (hasMinted[msg.sender]) {
             revert AlreadyMinted();
         }
         hasMinted[msg.sender] = true;
 
         uint256 tokenId = _nextTokenId++;
-        _profiles[tokenId] = _initialProfile;
+        _cardData[tokenId] = _initialCardData;
         _safeMint(msg.sender, tokenId);
 
         // Mint-to-Earn: Reward the user with CARD tokens.
@@ -191,34 +192,34 @@ contract BaseCard is ERC721, Ownable {
         emit SocialLinked(_tokenId, _key, _value);
     }
 
-    /// @notice [EN] [NFT Owner Only] Update default profile information.
-    /// @notice [KR] [NFT 소유자 전용] 기본 프로필 정보를 업데이트합니다.
+    /// @notice [EN] [NFT Owner Only] Update default card information.
+    /// @notice [KR] [NFT 소유자 전용] 기본 카드 정보를 업데이트합니다.
     function updateNickname(
         uint256 _tokenId,
         string memory _newNickname
     ) external onlyNFTOwner(_tokenId) {
-        _profiles[_tokenId].nickname = _newNickname;
+        _cardData[_tokenId].nickname = _newNickname;
     }
 
     function updateBio(
         uint256 _tokenId,
         string memory _newBio
     ) external onlyNFTOwner(_tokenId) {
-        _profiles[_tokenId].bio = _newBio;
+        _cardData[_tokenId].bio = _newBio;
     }
 
     function updateImageURI(
         uint256 _tokenId,
         string memory _newImageURI
     ) external onlyNFTOwner(_tokenId) {
-        _profiles[_tokenId].imageURI = _newImageURI;
+        _cardData[_tokenId].imageURI = _newImageURI;
     }
 
     function updateBasename(
         uint256 _tokenId,
         string memory _newBasename
     ) external onlyNFTOwner(_tokenId) {
-        _profiles[_tokenId].basename = _newBasename;
+        _cardData[_tokenId].basename = _newBasename;
     }
 
     // =============================================================
@@ -234,26 +235,26 @@ contract BaseCard is ERC721, Ownable {
         if (_tokenId == 0 || _tokenId >= _nextTokenId) {
             revert InvalidTokenId(_tokenId);
         }
-        Profile memory profile = _profiles[_tokenId];
+        CardData memory cardData = _cardData[_tokenId];
 
         // 소셜 링크는 가스 효율을 위해 JSON에 직접 포함하지 않습니다.
         // 프론트엔드에서 getSocial() 함수를 통해 별도로 조회해야 합니다.
         string memory json = string(
             abi.encodePacked(
                 '{"name": "',
-                profile.nickname,
+                cardData.nickname,
                 " #",
                 _tokenId.toString(),
                 '",',
                 '"description": "',
-                profile.bio,
+                cardData.bio,
                 '",',
                 '"image": "',
-                profile.imageURI,
+                cardData.imageURI,
                 '",',
                 '"attributes": [',
                 '{"trait_type": "Basename", "value": "',
-                profile.basename,
+                cardData.basename,
                 '"}'
                 "]}"
             )
@@ -268,7 +269,7 @@ contract BaseCard is ERC721, Ownable {
             );
     }
 
-    /// @notice [EN] Retrieves the profile information for a specific NFT.
+    /// @notice [EN] Retrieves the cardData information for a specific NFT.
     /// @notice [KR] 특정 NFT의 소셜 링크 값을 조회합니다.
     /// @param _tokenId The ID of the token.
     /// @param _key The key of the social media (e.g., "X").

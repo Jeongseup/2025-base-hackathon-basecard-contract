@@ -33,13 +33,13 @@ contract BaseCardTest is Test {
         cardToken.transfer(address(baseCard), 1_000_000 * (10 ** decimals));
     }
 
-    function _createDummyProfile()
+    function _createDummyCardData()
         internal
         pure
-        returns (BaseCard.Profile memory)
+        returns (BaseCard.CardData memory)
     {
         return
-            BaseCard.Profile({
+            BaseCard.CardData({
                 nickname: "jeongseup",
                 bio: "I am a Jeongseup",
                 imageURI: "https://example.com/image.png",
@@ -102,11 +102,11 @@ contract BaseCardTest is Test {
     /// @notice [KR] 이미 `BaseCard`를 민팅한 유저는 다시 민팅할 수 없는지 테스트합니다.
     function test_RevertWhen_AlreadyMinted() public {
         vm.prank(user);
-        baseCard.mintBaseCard(_createDummyProfile());
+        baseCard.mintBaseCard(_createDummyCardData());
 
         vm.expectRevert(BaseCard.AlreadyMinted.selector);
         vm.prank(user);
-        baseCard.mintBaseCard(_createDummyProfile());
+        baseCard.mintBaseCard(_createDummyCardData());
     }
 
     /// @notice [EN] Tests the successful minting of a `BaseCard`.
@@ -115,10 +115,10 @@ contract BaseCardTest is Test {
         assertEq(baseCard.balanceOf(user), 0);
         assertEq(cardToken.balanceOf(user), 0);
 
-        BaseCard.Profile memory initialProfile = _createDummyProfile();
+        BaseCard.CardData memory initialCardData = _createDummyCardData();
 
         vm.prank(user);
-        baseCard.mintBaseCard(initialProfile);
+        baseCard.mintBaseCard(initialCardData);
 
         uint256 tokenId = 1;
         assertEq(baseCard.ownerOf(tokenId), user);
@@ -129,7 +129,7 @@ contract BaseCardTest is Test {
     /// @notice [KR] NFT 소유자가 아닌 다른 사람이 `linkSocial` 호출 시 실패하는지 테스트합니다.
     function test_RevertWhen_LinkSocial_From_NonNFTOwner() public {
         vm.prank(user);
-        baseCard.mintBaseCard(_createDummyProfile());
+        baseCard.mintBaseCard(_createDummyCardData());
 
         vm.prank(owner); // 'owner' is not the owner of token 1
         vm.expectRevert(BaseCard.NotNFTOwner.selector);
@@ -140,7 +140,7 @@ contract BaseCardTest is Test {
     /// @notice [KR] 허용되지 않은 소셜 키로 `linkSocial` 호출 시 실패하는지 테스트합니다.
     function test_RevertWhen_LinkSocial_With_NotAllowedSocialKey() public {
         vm.prank(user);
-        baseCard.mintBaseCard(_createDummyProfile());
+        baseCard.mintBaseCard(_createDummyCardData());
 
         vm.prank(user);
         vm.expectRevert(BaseCard.NotAllowedSocialKey.selector);
@@ -151,7 +151,7 @@ contract BaseCardTest is Test {
     /// @notice [KR] 소셜 계정 연동 성공을 테스트합니다.
     function test_LinkSocial_Success() public {
         vm.prank(user);
-        baseCard.mintBaseCard(_createDummyProfile());
+        baseCard.mintBaseCard(_createDummyCardData());
 
         uint256 initialBalance = cardToken.balanceOf(user);
 
@@ -171,7 +171,7 @@ contract BaseCardTest is Test {
     /// @notice [KR] 소셜 계정 연동 시 `SocialLinked` 이벤트가 올바르게 발생하는지 테스트합니다.
     function test_Event_SocialLinked() public {
         vm.prank(user);
-        baseCard.mintBaseCard(_createDummyProfile());
+        baseCard.mintBaseCard(_createDummyCardData());
 
         string memory key = "x";
         string memory value = "test_x_handle";
@@ -187,26 +187,26 @@ contract BaseCardTest is Test {
     /// @notice [KR] `tokenURI`를 성공적으로 조회하는지 테스트합니다.
     function test_tokenURI_Success() public {
         vm.prank(user);
-        BaseCard.Profile memory profile = _createDummyProfile();
-        baseCard.mintBaseCard(profile);
+        BaseCard.CardData memory cardData = _createDummyCardData();
+        baseCard.mintBaseCard(cardData);
 
         uint256 tokenId = 1;
         string memory expectedJson = string(
             abi.encodePacked(
                 '{"name": "',
-                profile.nickname,
+                cardData.nickname,
                 " #",
                 tokenId.toString(),
                 '",',
                 '"description": "',
-                profile.bio,
+                cardData.bio,
                 '",',
                 '"image": "',
-                profile.imageURI,
+                cardData.imageURI,
                 '",',
                 '"attributes": [',
                 '{"trait_type": "Basename", "value": "',
-                profile.basename,
+                cardData.basename,
                 '"}'
                 "]}"
             )

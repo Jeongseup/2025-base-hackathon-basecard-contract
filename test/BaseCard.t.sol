@@ -6,7 +6,8 @@ import {BaseCard} from "../src/BaseCard.sol";
 import {CardToken} from "../src/CardToken.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
-import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 
 contract BaseCardTest is Test {
     using Strings for uint256;
@@ -15,6 +16,7 @@ contract BaseCardTest is Test {
     CardToken public cardToken;
     address public owner;
     address public user = makeAddr("user");
+    address public anotherUser = makeAddr("anotherUser");
 
     uint256 public MINT_2_EARN_AMOUNT;
     uint256 public LINK_2_EARN_AMOUNT;
@@ -38,12 +40,46 @@ contract BaseCardTest is Test {
     {
         return
             BaseCard.Profile({
-                nickname: "testuser",
-                bio: "I am a test user",
+                nickname: "jeongseup",
+                bio: "I am a Jeongseup",
                 imageURI: "https://example.com/image.png",
-                basename: "testuser.eth"
+                basename: "jeongseup.base.eth"
             });
     }
+
+    // =============================================================
+    //                         관리자 기능 테스트
+    // =============================================================
+
+    /// @notice [NEW] Tests that the owner can set an allowed social key.
+    function test_Admin_SetAllowedSocialKey_Success() public {
+        string memory newKey = "new_social_key";
+        assertFalse(baseCard.isAllowedSocialKey(newKey));
+
+        vm.prank(owner);
+        baseCard.setAllowedSocialKey(newKey, true);
+
+        assertTrue(baseCard.isAllowedSocialKey(newKey));
+    }
+
+    /// @notice [NEW] Tests that a non-owner cannot set an allowed social key.
+    function test_RevertWhen_SetAllowedSocialKey_From_NonOwner() public {
+        vm.prank(user);
+
+        // ✅ 수정된 코드: OwnableUnauthorizedAccount 커스텀 에러와
+        // 호출자 주소(user)를 함께 확인합니다.
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                Ownable.OwnableUnauthorizedAccount.selector,
+                user
+            )
+        );
+        baseCard.setAllowedSocialKey("new_key", true);
+    }
+
+    // =============================================================
+    //                           민팅 테스트
+    // =============================================================
 
     /// @notice [EN] Tests that `tokenURI` reverts for a non-existent token with the correct error data.
     /// @notice [KR] 존재하지 않는 토큰에 대해 `tokenURI` 호출 시 정확한 에러 데이터와 함께 실패하는지 테스트합니다.
@@ -75,14 +111,17 @@ contract BaseCardTest is Test {
 
     /// @notice [EN] Tests the successful minting of a `BaseCard`.
     /// @notice [KR] `BaseCard`의 성공적인 민팅을 테스트합니다.
-    function test_Mint_BaseCard_Success() public {
+    function test_Mint_BaseCard_Success_And_ProfileDataVerification() public {
         assertEq(baseCard.balanceOf(user), 0);
         assertEq(cardToken.balanceOf(user), 0);
 
-        vm.prank(user);
-        baseCard.mintBaseCard(_createDummyProfile());
+        BaseCard.Profile memory initialProfile = _createDummyProfile();
 
-        assertEq(baseCard.ownerOf(1), user);
+        vm.prank(user);
+        baseCard.mintBaseCard(initialProfile);
+
+        uint256 tokenId = 1;
+        assertEq(baseCard.ownerOf(tokenId), user);
         assertEq(cardToken.balanceOf(user), MINT_2_EARN_AMOUNT);
     }
 

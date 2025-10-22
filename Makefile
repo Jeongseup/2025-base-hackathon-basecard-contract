@@ -18,7 +18,7 @@ export
 # Example: make deploy NETWORK=base_sepolia
 deploy:
 	@echo "🚀 Deploying contracts to $(NETWORK)..."
-	@forge script script/DeployBaseCard.s.sol --rpc-url $(NETWORK) --broadcast --verify -vvvv
+	@forge script script/DeployBaseCard.s.sol --rpc-url $(NETWORK) --broadcast --sender $(ETH_FROM)
 	@echo "✅ Deployment successful!"
 
 # =============================================================

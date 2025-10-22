@@ -51,6 +51,10 @@ contract BaseCard is ERC721, Ownable {
     /// @notice [KR] 등록 가능한 소셜 링크의 key들을 관리하는 허용 목록
     mapping(string => bool) private _allowedSocialKeys;
 
+    /// @notice [EN] Tracks if a link reward has been claimed for a specific key on a specific token.
+    /// @notice [KR] 특정 토큰의 특정 키에 대해 링크 보상이 지급되었는지 추적합니다.
+    mapping(uint256 => mapping(string => bool)) private _hasReceivedLinkReward;
+
     /// @notice [EN] The address of the CARD token contract used for rewards.
     /// @notice [KR] 보상에 사용되는 CARD 토큰 컨트랙트 주소입니다.
     IERC20 public immutable cardToken;
@@ -161,17 +165,44 @@ contract BaseCard is ERC721, Ownable {
     //                          핵심 로직
     // =============================================================
 
-    /// @notice [EN] Mints a new BaseCard NFT for the caller. The caller receives a `MINT_2_EARN_AMOUNT` of CARD tokens. Reverts if the user has already minted a card.
-    /// @notice [KR] 호출자를 위해 새로운 BaseCard NFT를 민팅합니다. 호출자는 `MINT_2_EARN_AMOUNT` 만큼의 CARD 토큰을 받습니다. 유저가 이미 민팅했다면 실행이 취소됩니다.
-    function mintBaseCard(CardData memory _initialCardData) external {
+    /// @notice [EN] Mints a new BaseCard with initial card data AND social links.
+    /// @notice [KR] 초기 카드 데이터 및 소셜 링크와 함께 새로운 BaseCard NFT를 민팅합니다.
+    function mintBaseCard(
+        CardData memory _initialCardData,
+        string[] memory _socialKeys,
+        string[] memory _socialValues
+    ) external {
         if (hasMinted[msg.sender]) {
             revert AlreadyMinted();
         }
+        // [NEW] 키와 값 배열의 길이가 일치하는지 확인합니다.
+        if (_socialKeys.length != _socialValues.length) {
+            revert("Mismatched social keys and values");
+        }
+
         hasMinted[msg.sender] = true;
 
         uint256 tokenId = _nextTokenId++;
         _cardData[tokenId] = _initialCardData;
         _safeMint(msg.sender, tokenId);
+
+        // [NEW] 민팅 시점에 소셜 링크를 설정하고 보상을 지급합니다.
+        for (uint i = 0; i < _socialKeys.length; i++) {
+            string memory key = _socialKeys[i];
+            string memory value = _socialValues[i];
+
+            if (!_allowedSocialKeys[key]) revert NotAllowedSocialKey();
+
+            _socials[tokenId][key] = value;
+
+            // [NEW] 보상 로직: 이 키에 대해 보상을 받은 적이 없다면 지급합니다.
+            if (!_hasReceivedLinkReward[tokenId][key]) {
+                _hasReceivedLinkReward[tokenId][key] = true;
+                cardToken.transfer(msg.sender, LINK_2_EARN_AMOUNT);
+            }
+
+            emit SocialLinked(tokenId, key, value);
+        }
 
         // Mint-to-Earn: Reward the user with CARD tokens.
         cardToken.transfer(msg.sender, MINT_2_EARN_AMOUNT);
@@ -179,8 +210,8 @@ contract BaseCard is ERC721, Ownable {
         emit MintBaseCard(msg.sender, tokenId);
     }
 
-    /// @notice [EN] [NFT Owner Only] Adds or updates an allowed social link.
-    /// @notice [KR] [NFT 소유자 전용] 허용된 소셜 링크를 추가하거나 업데이트합니다.
+    /// @notice [MODIFIED] Adds or updates an allowed social link and rewards ONCE per key.
+    /// @notice [KR] [NFT 소유자 전용] 허용된 소셜 링크를 추가/업데이트하고, 키당 한 번만 보상합니다.
     /// @param _tokenId The ID of the token.
     /// @param _key The key of the social media (e.g., "X").
     /// @param _value The value to set for that social media.
@@ -193,8 +224,11 @@ contract BaseCard is ERC721, Ownable {
 
         _socials[_tokenId][_key] = _value;
 
-        // Link-to-Earn: Reward the user with CARD tokens.
-        cardToken.transfer(msg.sender, LINK_2_EARN_AMOUNT);
+        // [MODIFIED] 보상 로직: 이 키에 대해 보상을 받은 적이 없다면 지급합니다.
+        if (!_hasReceivedLinkReward[tokenId][_key]) {
+            _hasReceivedLinkReward[tokenId][key] = true;
+            cardToken.transfer(msg.sender, LINK_2_EARN_AMOUNT);
+        }
 
         emit SocialLinked(_tokenId, _key, _value);
     }

@@ -6,21 +6,21 @@ This project is built using the [Foundry](https://book.getfoundry.sh/) framework
 
 ## Core Features
 
--   **Mint-to-Earn**: Users receive `CARD` tokens when they mint their `BaseCard` NFT for the first time.
--   **Link-to-Earn**: Users receive `CARD` tokens when their social profiles (e.g., X/Twitter) are linked to their `BaseCard` NFT by the contract owner.
--   **ERC721 `BaseCard` NFT**: A non-fungible token representing the user's identity card.
--   **ERC20 `CARD` Token**: A fungible token used for rewards within the ecosystem.
+- **Mint-to-Earn**: Users receive `CARD` tokens when they mint their `BaseCard` NFT for the first time.
+- **Link-to-Earn**: Users receive `CARD` tokens when their social profiles (e.g., X/Twitter) are linked to their `BaseCard` NFT by the contract owner.
+- **ERC721 `BaseCard` NFT**: A non-fungible token representing the user's identity card.
+- **ERC20 `CARD` Token**: A fungible token used for rewards within the ecosystem.
 
 ## Contracts
 
--   `src/BaseCard.sol`: The main ERC721 contract for the NFT profile cards.
--   `src/CardToken.sol`: The ERC20 reward token contract.
+- `src/BaseCard.sol`: The main ERC721 contract for the NFT profile cards.
+- `src/CardToken.sol`: The ERC20 reward token contract.
 
 ## Development
 
 ### Prerequisites
 
--   [Foundry](https://book.getfoundry.sh/getting-started/installation)
+- [Foundry](https://book.getfoundry.sh/getting-started/installation)
 
 ### Build
 
@@ -52,40 +52,69 @@ Format the code:
 $ forge fmt
 ```
 
-### Deploy
+### Usage
 
-To deploy the contracts, you can use the deployment script. This script will deploy `CardToken` and `BaseCard` and fund the `BaseCard` contract with reward tokens.
+This project provides several `make` commands to simplify common tasks like deployment and contract interaction.
 
-First, set your environment variables in a `.env` file (and ensure it's in your `.gitignore`):
+First, ensure you have a `.env` file in the root directory with the following environment variables:
 
 ```
-RPC_URL=<your_base_sepolia_rpc_url>
+NETWORK=<your_rpc_url_for_network_e.g._base_sepolia>
 PRIVATE_KEY=<your_deployer_private_key>
+BASE_CARD_ADDRESS=<deployed_basecard_contract_address>
+CARD_TOKEN_ADDRESS=<deployed_cardtoken_contract_address>
 ```
 
-Then run the deployment script:
+#### 1. Deploy Contracts
+
+Deploys the `CardToken` and `BaseCard` contracts to the specified network. The deployed contract addresses will be printed to the console.
 
 ```shell
-$ forge script script/BaseCard.s.sol:DeployBaseCard --rpc-url $RPC_URL --private-key $PRIVATE_KEY --broadcast --verify
-```
-*Note: The `--verify` flag will attempt to verify the contracts on Basescan if you have `ETHERSCAN_API_KEY` set.*
-
-### Interacting with Contracts (using Cast)
-
-Once deployed, you can interact with the contracts using `cast`.
-
-**Example: Mint a BaseCard NFT**
-
-This calls the `mintBaseCard` function from your own account.
-
-```shell
-$ cast send <BASECARD_CONTRACT_ADDRESS> "mintBaseCard()" --private-key <YOUR_PRIVATE_KEY>
+$ make deploy NETWORK=<network_name>
+# Example: make deploy NETWORK=base_sepolia
 ```
 
-**Example: Link a social account (Owner only)**
+#### 2. Mint a BaseCard NFT
 
-This calls the `linkSocial` function. This can only be done by the owner of the `BaseCard` contract.
+Mints a new `BaseCard` NFT for the caller. The caller receives `MINT_2_EARN_AMOUNT` of CARD tokens.
 
 ```shell
-$ cast send <BASECARD_CONTRACT_ADDRESS> "linkSocial(address,string,string)" <USER_ADDRESS> "X" "your_twitter_handle" --private-key <OWNER_PRIVATE_KEY>
+$ make mint-nft BASE_CARD_ADDRESS=<address> NICKNAME=<nickname> BIO=<bio> IMAGE_URI=<image_uri> BASENAME=<basename>
+# Example: make mint-nft BASE_CARD_ADDRESS=0x... NICKNAME="John Doe" BIO="Web3 Enthusiast" IMAGE_URI="ipfs://..." BASENAME="johndoe"
+```
+
+#### 3. Get Token URI
+
+Retrieves the `tokenURI` for a given `tokenId`.
+
+```shell
+$ make token-uri BASE_CARD_ADDRESS=<address> TOKEN_ID=<id>
+# Example: make token-uri BASE_CARD_ADDRESS=0x... TOKEN_ID=1
+```
+
+#### 4. Link a Social Account
+
+Adds or updates an allowed social link for a specific NFT. The NFT owner receives `LINK_2_EARN_AMOUNT` of CARD tokens.
+
+```shell
+$ make link-social BASE_CARD_ADDRESS=<address> TOKEN_ID=<id> KEY=<social_key> VALUE=<social_value>
+# Example: make link-social BASE_CARD_ADDRESS=0x... TOKEN_ID=1 KEY="x" VALUE="@yourhandle"
+```
+
+#### 5. Update Basename
+
+Updates the `basename` for a specific NFT.
+
+```shell
+$ make update-basename BASE_CARD_ADDRESS=<address> TOKEN_ID=<id> BASENAME=<new_basename>
+# Example: make update-basename BASE_CARD_ADDRESS=0x... TOKEN_ID=1 BASENAME="newname"
+```
+
+#### 6. Update Bio
+
+Updates the `bio` for a specific NFT.
+
+```shell
+$ make update-bio BASE_CARD_ADDRESS=<address> TOKEN_ID=<id> BIO=<new_bio>
+# Example: make update-bio BASE_CARD_ADDRESS=0x... TOKEN_ID=1 BIO="Updated bio text"
 ```

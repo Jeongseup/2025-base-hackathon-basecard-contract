@@ -10,7 +10,6 @@ import "@openzeppelin/contracts/utils/Strings.sol";
 /**
  * @title BaseCard
  * @author @jeongseup
- * @notice Fully onchain ERC721 Non-Fungible Token Standard implementation based on https://docs.base.org/learn/token-development/nft-guides/simple-onchain-nfts
  * @notice [EN] This contract manages the minting of 'BaseCard' NFTs.
  *         Users can mint one card to receive CARD tokens (Mint-to-Earn)
  *         and can link their social media accounts to earn more tokens (Link-to-Earn).
@@ -29,10 +28,10 @@ contract BaseCard is ERC721, Ownable {
     /// @notice [EN] Represents the data for a user's business card.
     /// @notice [KR] 사용자의 비즈니스 명함에 담기는 데이터를 나타내는 구조체입니다.
     struct CardData {
-        // Or CardInfo
-        string nickname;
-        string bio;
         string imageURI;
+        string nickname;
+        string role;
+        string bio;
         string basename;
     }
 
@@ -82,6 +81,12 @@ contract BaseCard is ERC721, Ownable {
     /// @param key The key of the social media (e.g., "X").
     /// @param value The user's ID on that social media.
     event SocialLinked(uint256 indexed tokenId, string key, string value);
+
+    /// @notice [EN] Emitted when a new BaseCard NFT is minted.
+    /// @notice [KR] 새로운 BaseCard NFT가 민팅되었을 때 발생하는 이벤트입니다.
+    /// @param user The address of the user who minted the card.
+    /// @param tokenId The ID of the newly minted token.
+    event MintBaseCard(address indexed user, uint256 indexed tokenId);
 
     // =============================================================
     //                             에러
@@ -170,6 +175,8 @@ contract BaseCard is ERC721, Ownable {
 
         // Mint-to-Earn: Reward the user with CARD tokens.
         cardToken.transfer(msg.sender, MINT_2_EARN_AMOUNT);
+
+        emit MintBaseCard(msg.sender, tokenId);
     }
 
     /// @notice [EN] [NFT Owner Only] Adds or updates an allowed social link.
@@ -181,7 +188,7 @@ contract BaseCard is ERC721, Ownable {
         uint256 _tokenId,
         string memory _key,
         string memory _value
-    ) external onlyNFTOwner(_tokenId) {
+    ) public onlyNFTOwner(_tokenId) {
         if (!_allowedSocialKeys[_key]) revert NotAllowedSocialKey();
 
         _socials[_tokenId][_key] = _value;
@@ -241,22 +248,24 @@ contract BaseCard is ERC721, Ownable {
         // 프론트엔드에서 getSocial() 함수를 통해 별도로 조회해야 합니다.
         string memory json = string(
             abi.encodePacked(
-                '{"name": "',
-                cardData.nickname,
-                " #",
+                '{"name": "BaseCard: #',
                 _tokenId.toString(),
-                '",',
-                '"description": "',
-                cardData.bio,
                 '",',
                 '"image": "',
                 cardData.imageURI,
                 '",',
-                '"attributes": [',
-                '{"trait_type": "Basename", "value": "',
+                '"nickname": "',
+                cardData.nickname,
+                '",',
+                '"role": "',
+                cardData.role,
+                '",',
+                '"bio": "',
+                cardData.bio,
+                '",',
+                '"basename": "',
                 cardData.basename,
                 '"}'
-                "]}"
             )
         );
 

@@ -33,6 +33,7 @@ contract BaseCardTest is Test {
         cardToken.transfer(address(baseCard), 1_000_000 * (10 ** decimals));
     }
 
+    /// @notice [MODIFIED] CardData 헬퍼 함수에 'role' 필드를 추가합니다.
     function _createDummyCardData()
         internal
         pure
@@ -40,9 +41,10 @@ contract BaseCardTest is Test {
     {
         return
             BaseCard.CardData({
+                imageURI: "ipfs://bafybeihsyxzgalb6y4jsqvo4675htm6itxhkbypw6nipukw56biquiuiuu",
                 nickname: "jeongseup",
+                role: "Developer", // 'role' 필드 추가
                 bio: "I am a Jeongseup",
-                imageURI: "https://example.com/image.png",
                 basename: "jeongseup.base.eth"
             });
     }
@@ -102,11 +104,102 @@ contract BaseCardTest is Test {
     /// @notice [KR] 이미 `BaseCard`를 민팅한 유저는 다시 민팅할 수 없는지 테스트합니다.
     function test_RevertWhen_AlreadyMinted() public {
         vm.prank(user);
-        baseCard.mintBaseCard(_createDummyCardData());
+        // 소셜 링크가 없는 민팅 테스트 (빈 배열 전달)
+        string[] memory emptyArray = new string[](0);
+        baseCard.mintBaseCard(_createDummyCardData(), emptyArray, emptyArray);
 
         vm.expectRevert(BaseCard.AlreadyMinted.selector);
         vm.prank(user);
-        baseCard.mintBaseCard(_createDummyCardData());
+        baseCard.mintBaseCard(_createDummyCardData(), emptyArray, emptyArray);
+    }
+
+    /// @notice [MODIFIED] mintBaseCard(no socials)의 성공적인 민팅을 테스트합니다.
+    function test_Mint_BaseCard_Success_NoSocials() public {
+        assertEq(baseCard.balanceOf(user), 0);
+        assertEq(cardToken.balanceOf(user), 0);
+
+        BaseCard.CardData memory initialCardData = _createDummyCardData();
+        string[] memory emptyArray = new string[](0);
+
+        vm.prank(user);
+        baseCard.mintBaseCard(initialCardData, emptyArray, emptyArray);
+
+        uint256 tokenId = 1;
+        assertEq(baseCard.ownerOf(tokenId), user);
+        // 소셜 링크 보상이 없으므로, MINT_2_EARN_AMOUNT만 확인합니다.
+        assertEq(cardToken.balanceOf(user), MINT_2_EARN_AMOUNT);
+    }
+
+    /// @notice [NEW] 소셜 링크를 포함한 민팅 성공을 테스트합니다.
+    function test_Mint_BaseCard_With_Socials_Success() public {
+        BaseCard.CardData memory initialCardData = _createDummyCardData();
+        string[] memory socialKeys = new string[](2);
+        socialKeys[0] = "x";
+        socialKeys[1] = "github";
+        string[] memory socialValues = new string[](2);
+        socialValues[0] = "user_x";
+        socialValues[1] = "user_git";
+
+        vm.prank(user);
+        baseCard.mintBaseCard(initialCardData, socialKeys, socialValues);
+
+        uint256 tokenId = 1;
+        assertEq(baseCard.ownerOf(tokenId), user);
+
+        // 보상 확인: Mint-to-Earn + 2 * Link-to-Earn
+        uint256 expectedBalance = MINT_2_EARN_AMOUNT + (2 * LINK_2_EARN_AMOUNT);
+        assertEq(cardToken.balanceOf(user), expectedBalance);
+
+        // 소셜 링크 저장 확인
+        assertEq(baseCard.getSocial(tokenId, "x"), "user_x");
+        assertEq(baseCard.getSocial(tokenId, "github"), "user_git");
+    }
+
+    /// @notice [NEW] 민팅 시 소셜 배열 길이가 다를 때 실패하는지 테스트합니다.
+    function test_RevertWhen_Mint_MismatchedSocialArrays() public {
+        string[] memory socialKeys = new string[](2); // 키 2개
+        socialKeys[0] = "x";
+        socialKeys[1] = "github";
+        string[] memory socialValues = new string[](1); // 값 1개
+        socialValues[0] = "user_x";
+
+        vm.prank(user);
+        vm.expectRevert("Mismatched social keys and values");
+        baseCard.mintBaseCard(_createDummyCardData(), socialKeys, socialValues);
+    }
+
+    /// @notice [NEW] 민팅 시 허용되지 않는 소셜 키가 있을 때 실패하는지 테스트합니다.
+    function test_RevertWhen_Mint_With_NotAllowedSocialKey() public {
+        BaseCard.CardData memory initialCardData = _createDummyCardData();
+        string[] memory socialKeys = new string[](1);
+        socialKeys[0] = "invalidKey"; // 허용되지 않은 키
+        string[] memory socialValues = new string[](1);
+        socialValues[0] = "value";
+
+        vm.prank(user);
+        vm.expectRevert(BaseCard.NotAllowedSocialKey.selector);
+        baseCard.mintBaseCard(initialCardData, socialKeys, socialValues);
+    }
+
+    /// @notice [NEW] 민팅 시 이벤트가 올바르게 발생하는지 테스트합니다.
+    function test_Event_MintBaseCard_And_SocialLinked() public {
+        BaseCard.CardData memory initialCardData = _createDummyCardData();
+        string[] memory socialKeys = new string[](1);
+        socialKeys[0] = "x";
+        string[] memory socialValues = new string[](1);
+        socialValues[0] = "user_x";
+
+        vm.prank(user);
+
+        // SocialLinked 이벤트 확인
+        vm.expectEmit(true, true, false, true);
+        emit BaseCard.SocialLinked(1, "x", "user_x");
+
+        // MintBaseCard 이벤트 확인
+        vm.expectEmit(true, true, false, true);
+        emit BaseCard.MintBaseCard(user, 1);
+
+        baseCard.mintBaseCard(initialCardData, socialKeys, socialValues);
     }
 
     /// @notice [EN] Tests the successful minting of a `BaseCard`.
@@ -115,10 +208,9 @@ contract BaseCardTest is Test {
         assertEq(baseCard.balanceOf(user), 0);
         assertEq(cardToken.balanceOf(user), 0);
 
-        BaseCard.CardData memory initialCardData = _createDummyCardData();
-
         vm.prank(user);
-        baseCard.mintBaseCard(initialCardData);
+        string[] memory emptyArray = new string[](0);
+        baseCard.mintBaseCard(_createDummyCardData(), emptyArray, emptyArray);
 
         uint256 tokenId = 1;
         assertEq(baseCard.ownerOf(tokenId), user);
@@ -129,7 +221,8 @@ contract BaseCardTest is Test {
     /// @notice [KR] NFT 소유자가 아닌 다른 사람이 `linkSocial` 호출 시 실패하는지 테스트합니다.
     function test_RevertWhen_LinkSocial_From_NonNFTOwner() public {
         vm.prank(user);
-        baseCard.mintBaseCard(_createDummyCardData());
+        string[] memory emptyArray = new string[](0);
+        baseCard.mintBaseCard(_createDummyCardData(), emptyArray, emptyArray);
 
         vm.prank(owner); // 'owner' is not the owner of token 1
         vm.expectRevert(BaseCard.NotNFTOwner.selector);
@@ -140,7 +233,8 @@ contract BaseCardTest is Test {
     /// @notice [KR] 허용되지 않은 소셜 키로 `linkSocial` 호출 시 실패하는지 테스트합니다.
     function test_RevertWhen_LinkSocial_With_NotAllowedSocialKey() public {
         vm.prank(user);
-        baseCard.mintBaseCard(_createDummyCardData());
+        string[] memory emptyArray = new string[](0);
+        baseCard.mintBaseCard(_createDummyCardData(), emptyArray, emptyArray);
 
         vm.prank(user);
         vm.expectRevert(BaseCard.NotAllowedSocialKey.selector);
@@ -151,7 +245,8 @@ contract BaseCardTest is Test {
     /// @notice [KR] 소셜 계정 연동 성공을 테스트합니다.
     function test_LinkSocial_Success() public {
         vm.prank(user);
-        baseCard.mintBaseCard(_createDummyCardData());
+        string[] memory emptyArray = new string[](0);
+        baseCard.mintBaseCard(_createDummyCardData(), emptyArray, emptyArray);
 
         uint256 initialBalance = cardToken.balanceOf(user);
 
@@ -171,7 +266,8 @@ contract BaseCardTest is Test {
     /// @notice [KR] 소셜 계정 연동 시 `SocialLinked` 이벤트가 올바르게 발생하는지 테스트합니다.
     function test_Event_SocialLinked() public {
         vm.prank(user);
-        baseCard.mintBaseCard(_createDummyCardData());
+        string[] memory emptyArray = new string[](0);
+        baseCard.mintBaseCard(_createDummyCardData(), emptyArray, emptyArray);
 
         string memory key = "x";
         string memory value = "test_x_handle";
@@ -188,27 +284,31 @@ contract BaseCardTest is Test {
     function test_tokenURI_Success() public {
         vm.prank(user);
         BaseCard.CardData memory cardData = _createDummyCardData();
-        baseCard.mintBaseCard(cardData);
+        string[] memory emptyArray = new string[](0);
+        baseCard.mintBaseCard(cardData, emptyArray, emptyArray);
 
         uint256 tokenId = 1;
+        // [MODIFIED] 'role' 필드를 포함하고 'attributes'가 없는 새 JSON 구조
         string memory expectedJson = string(
             abi.encodePacked(
-                '{"name": "',
-                cardData.nickname,
-                " #",
+                '{"name": "BaseCard: #',
                 tokenId.toString(),
-                '",',
-                '"description": "',
-                cardData.bio,
                 '",',
                 '"image": "',
                 cardData.imageURI,
                 '",',
-                '"attributes": [',
-                '{"trait_type": "Basename", "value": "',
+                '"nickname": "',
+                cardData.nickname,
+                '",',
+                '"role": "',
+                cardData.role, // 'role' 필드 검증
+                '",',
+                '"bio": "',
+                cardData.bio,
+                '",',
+                '"basename": "',
                 cardData.basename,
                 '"}'
-                "]}"
             )
         );
 
@@ -219,8 +319,8 @@ contract BaseCardTest is Test {
             )
         );
 
-        console.log(baseCard.tokenURI(tokenId));
-        assertEq(baseCard.tokenURI(tokenId), expectedTokenURI);
+        string memory actualTokenURI = baseCard.tokenURI(tokenId);
+        assertEq(actualTokenURI, expectedTokenURI);
     }
 
     /// @notice [EN] Tests that the contract deployment reverts if the card token address is address(0).

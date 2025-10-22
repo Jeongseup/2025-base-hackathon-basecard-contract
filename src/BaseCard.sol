@@ -225,8 +225,8 @@ contract BaseCard is ERC721, Ownable {
         _socials[_tokenId][_key] = _value;
 
         // [MODIFIED] 보상 로직: 이 키에 대해 보상을 받은 적이 없다면 지급합니다.
-        if (!_hasReceivedLinkReward[tokenId][_key]) {
-            _hasReceivedLinkReward[tokenId][key] = true;
+        if (!_hasReceivedLinkReward[_tokenId][_key]) {
+            _hasReceivedLinkReward[_tokenId][_key] = true;
             cardToken.transfer(msg.sender, LINK_2_EARN_AMOUNT);
         }
 

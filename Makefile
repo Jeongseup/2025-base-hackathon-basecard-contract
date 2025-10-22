@@ -72,14 +72,16 @@ NICKNAME="Jeongseup"
 BIO='I am Jeongseup, a blockchain developer passionate about decentralized technologies.'
 IMAGE_URI="ipfs://bafybeihsyxzgalb6y4jsqvo4675htm6itxhkbypw6nipukw56biquiuiuu"
 BASENAME="jeongseup.base.eth"
-
+SOCIAL_KEYS='["x","farcaster"]' SOCIAL_VALUES='["jeongseup","cosmoseup.farcaster.eth"]'
 mint-nft:
-	@echo "⛏️ Minting NFT on $(NETWORK)..."
-	@echo "$(NICKNAME)" "$(BIO)" "$(IMAGE_URI)" "$(BASENAME)"
-	@cast send $(BASE_CARD_ADDRESS) "mintBaseCard((string,string,string,string))" \
+	@echo "⛏️ Minting NFT with social links on $(NETWORK)..."
+	@cast send $(BASE_CARD_ADDRESS) \
+	"mintBaseCard((string,string,string,string),string[],string[])" \
 	"(\"$(NICKNAME)\", \"$(BIO)\", \"$(IMAGE_URI)\", \"$(BASENAME)\")" \
-	--rpc-url "$(NETWORK)" -vvvv
-	@echo "✅ NFT Minted!"
+	"$(SOCIAL_KEYS)" \
+	"$(SOCIAL_VALUES)" \
+	--rpc-url "$(NETWORK)" $(PRIVATE_KEY) -vvvv
+	@echo "✅ NFT Minted!"	
 
 ## @notice [쓰기] NFT에 소셜 링크를 연결합니다.
 # Usage: make link-social TOKEN_ID=<id> KEY=<social_key> VALUE=<social_value>

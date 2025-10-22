@@ -26,12 +26,16 @@ deploy:
 # =============================================================
 
 ## @notice [조회] 특정 토큰 ID의 메타데이터 URI를 가져옵니다.
-# Usage: make token-uri TOKEN_ID=<id>
-TOKEN_ID=1
+# Usage: make token-uri <id> or make token-uri TOKEN_ID=<id>
 token-uri:
-	@echo "🔍 Getting tokenURI for Token ID $(TOKEN_ID) on $(NETWORK)..."
-	@cast call $(BASE_CARD_ADDRESS) "tokenURI(uint256)(string)" $(TOKEN_ID) --rpc-url "$(NETWORK)"
-	@echo "✅ Token URI retrieved!"
+	@if [ -z "$(filter-out $@,$(MAKECMDGOALS))" ] && [ -z "$(TOKEN_ID)" ]; then \
+		echo "❌ Error: TOKEN_ID is required. Usage: make token-uri <id> or make token-uri TOKEN_ID=<id>"; \
+		exit 1; \
+	fi
+	@TOKEN_ID=$${TOKEN_ID:-$(filter-out $@,$(MAKECMDGOALS))}; \
+	echo "🔍 Getting tokenURI for Token ID $$TOKEN_ID on $(NETWORK)..."; \
+	cast call $(BASE_CARD_ADDRESS) "tokenURI(uint256)(string)" $$TOKEN_ID --rpc-url "$(NETWORK)"; \
+	echo "✅ Token URI retrieved!"
 
 ## @notice [조회] 특정 토큰 ID의 소셜 링크 값을 가져옵니다.
 # Usage: make get-social TOKEN_ID=<id> KEY=<social_key>
@@ -142,3 +146,12 @@ wallet-list:
 
 # import deployer wallet
 #cast wallet import deployer --mnemonic .mn
+
+# =============================================================
+#          Positional Arguments Handler
+# =============================================================
+
+# This target handles positional arguments for commands that support them
+# It prevents make from trying to execute the argument as a target
+%:
+	@:

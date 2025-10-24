@@ -1,42 +1,34 @@
 [
-  {
-    "name": "BaseCard: #1",
-    "image": "https://ipfs.io/ipfs/bafybeicxlkvj2mcpvobrkzwkpbxrpdqia5dudzjfgsxm2iorge4kqch4bu",
-    "nickname": "TeT",
-    "role": "Designer",
-    "bio": "tt",
-    "basename": "@basename"
-  },
-  {
-    "name": "BaseCard: #2",
-    "image": "https://ipfs.io/ipfs/bafybeihsyxzgalb6y4jsqvo4675htm6itxhkbypw6nipukw56biquiuiuu",
-    "nickname": "Jeongseup",
-    "role": "Developer",
-    "bio": "GDGD",
-    "basename": "@basename"
-  },
-  {
-    "name": "BaseCard: #3",
-    "image": "ipfs://bafybeifr7cptxrxd3zg2dg52hmm2uce6cswyxke2ylqachxqb5lakxazfe",
-    "nickname": "Tester 1",
-    "role": "Designer",
-    "bio": "test",
-    "basename": ""
-  },
-  {
-    "name": "BaseCard: #4",
-    "image": "ipfs://bafybeihjxqxq4wj7c5mt2kpqohewjhis7323vfsmx3h3xxyiztjrwpxs7q",
-    "nickname": "Jason",
-    "role": "Developer",
-    "bio": "Hello Base Batches! \ud83d\udc4b",
-    "basename": ""
-  },
-  {
-    "name": "BaseCard: #5",
-    "image": "ipfs://bafybeiabjk7uvrzxlfi2qinyeyp3zkf4jvhcusfmxiwkccu4mqz2a37xtm",
-    "nickname": "test2222",
-    "role": "Designer",
-    "bio": "",
-    "basename": ""
-  }
+    {
+        "name": "BaseCard: #1",
+        "image": "ipfs://bafybeiglryob2jaboep47m6ge2m6e26r6sfqqxy2uyhl2bnq2obzhbk7z4",
+        "nickname": "JellyJelly",
+        "role": "Designer",
+        "bio": "I'm JellyJelly, a designer who loves to create beautiful things.",
+        "basename": "jellyjelly.base.eth"
+    },
+    {
+        "name": "BaseCard: #2",
+        "image": "ipfs://bafybeihsyxzgalb6y4jsqvo4675htm6itxhkbypw6nipukw56biquiuiuu",
+        "nickname": "Jeongseup",
+        "role": "Developer",
+        "bio": "I'm Jeongseup, a developer who loves to code.",
+        "basename": "jeongseup.base.eth"
+    },
+    {
+        "name": "BaseCard: #3",
+        "image": "ipfs://bafybeica7djgqo7uhhxdavk45rq5uojwxr454iwejrkguxup3xl2brbfly",
+        "nickname": "Chorang",
+        "role": "Designer",
+        "bio": "I'm Chorang, a designer who loves to create beautiful things.",
+        "basename": ""
+    },
+    {
+        "name": "BaseCard: #4",
+        "image": "ipfs://bafybeihnmgjf2fn5ywq6zjkwfaifbdt4yxckpcxcgac2t2ekzl3jlh4jdy",
+        "nickname": "Ddidong",
+        "role": "Marketer",
+        "bio": "I'm Ddidong, a marketer who loves to promote products.",
+        "basename": "marketing-peter.base.eth"
+    }
 ]

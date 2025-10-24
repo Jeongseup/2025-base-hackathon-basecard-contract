@@ -329,4 +329,174 @@ contract BaseCardTest is Test {
         vm.expectRevert(BaseCard.InvalidCardTokenAddress.selector);
         new BaseCard(address(0));
     }
+
+    // =============================================================
+    //                  mintBaseCardFor Tests
+    // =============================================================
+
+    /// @notice [EN] Tests that owner can mint NFT for a specific address (template.json data)
+    /// @notice [KR] Owner가 특정 주소를 대신해서 NFT를 민팅할 수 있는지 테스트 (template.json 데이터 사용)
+    function test_MintBaseCardFor_WithTemplateData() public {
+        // Template.json의 첫 번째 항목 데이터
+        address recipient = address(0x1234567890123456789012345678901234567890);
+
+        BaseCard.CardData memory cardData = BaseCard.CardData({
+            imageURI: "ipfs://bafybeiglryob2jaboep47m6ge2m6e26r6sfqqxy2uyhl2bnq2obzhbk7z4",
+            nickname: "JellyJelly",
+            role: "Designer",
+            bio: "I'm JellyJelly, a designer who loves to create beautiful things.",
+            basename: "jellyjelly.base.eth"
+        });
+
+        // Social links from template.json
+        string[] memory socialKeys = new string[](4);
+        socialKeys[0] = "x";
+        socialKeys[1] = "farcaster";
+        socialKeys[2] = "github";
+        socialKeys[3] = "website";
+
+        string[] memory socialValues = new string[](4);
+        socialValues[0] = "https://x.com/luckyjerry";
+        socialValues[1] = "https://farcaster.xyz/luckyjerry";
+        socialValues[2] = "https://github.com/luckyjerry";
+        socialValues[3] = "https://luckyjerry.com";
+
+        uint256 recipientBalanceBefore = cardToken.balanceOf(recipient);
+
+        // Owner가 recipient를 대신해서 민팅
+        vm.prank(owner);
+        baseCard.mintBaseCardFor(recipient, cardData, socialKeys, socialValues);
+
+        // 검증
+        // 1. NFT가 recipient에게 민팅되었는지 확인
+        assertEq(baseCard.ownerOf(1), recipient);
+
+        // 2. hasMinted가 true로 설정되었는지 확인
+        assertTrue(baseCard.hasMinted(recipient));
+
+        // 3. 보상이 recipient에게 지급되었는지 확인
+        // MINT_2_EARN_AMOUNT + (LINK_2_EARN_AMOUNT * 4)
+        uint256 expectedReward = MINT_2_EARN_AMOUNT + (LINK_2_EARN_AMOUNT * 4);
+        assertEq(
+            cardToken.balanceOf(recipient),
+            recipientBalanceBefore + expectedReward
+        );
+
+        // 4. CardData가 올바르게 저장되었는지 확인
+        string memory tokenURI = baseCard.tokenURI(1);
+        assertTrue(bytes(tokenURI).length > 0);
+
+        // 5. Social links가 올바르게 저장되었는지 확인
+        assertEq(baseCard.getSocial(1, "x"), "https://x.com/luckyjerry");
+        assertEq(
+            baseCard.getSocial(1, "farcaster"),
+            "https://farcaster.xyz/luckyjerry"
+        );
+        assertEq(
+            baseCard.getSocial(1, "github"),
+            "https://github.com/luckyjerry"
+        );
+        assertEq(baseCard.getSocial(1, "website"), "https://luckyjerry.com");
+    }
+
+    /// @notice [EN] Tests that only owner can call mintBaseCardFor
+    /// @notice [KR] Owner만 mintBaseCardFor를 호출할 수 있는지 테스트
+    function test_RevertWhen_NonOwnerCallsMintBaseCardFor() public {
+        address recipient = makeAddr("recipient");
+        BaseCard.CardData memory cardData = _createDummyCardData();
+        string[] memory socialKeys = new string[](0);
+        string[] memory socialValues = new string[](0);
+
+        // Non-owner가 호출하면 revert
+        vm.prank(user);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                Ownable.OwnableUnauthorizedAccount.selector,
+                user
+            )
+        );
+        baseCard.mintBaseCardFor(recipient, cardData, socialKeys, socialValues);
+    }
+
+    /// @notice [EN] Tests that mintBaseCardFor reverts when recipient already minted
+    /// @notice [KR] Recipient가 이미 민팅한 경우 mintBaseCardFor가 실패하는지 테스트
+    function test_RevertWhen_RecipientAlreadyMinted() public {
+        address recipient = makeAddr("recipient");
+        BaseCard.CardData memory cardData = _createDummyCardData();
+        string[] memory socialKeys = new string[](0);
+        string[] memory socialValues = new string[](0);
+
+        // 첫 번째 민팅은 성공
+        vm.prank(owner);
+        baseCard.mintBaseCardFor(recipient, cardData, socialKeys, socialValues);
+
+        // 같은 recipient에 대해 다시 민팅 시도하면 실패
+        vm.prank(owner);
+        vm.expectRevert(BaseCard.AlreadyMinted.selector);
+        baseCard.mintBaseCardFor(recipient, cardData, socialKeys, socialValues);
+    }
+
+    /// @notice [EN] Tests that mintBaseCardFor works without social links
+    /// @notice [KR] Social links 없이 mintBaseCardFor가 작동하는지 테스트
+    function test_MintBaseCardFor_WithoutSocialLinks() public {
+        address recipient = makeAddr("recipient");
+        BaseCard.CardData memory cardData = _createDummyCardData();
+        string[] memory socialKeys = new string[](0);
+        string[] memory socialValues = new string[](0);
+
+        uint256 recipientBalanceBefore = cardToken.balanceOf(recipient);
+
+        // Social links 없이 민팅
+        vm.prank(owner);
+        baseCard.mintBaseCardFor(recipient, cardData, socialKeys, socialValues);
+
+        // 검증
+        assertEq(baseCard.ownerOf(1), recipient);
+        assertTrue(baseCard.hasMinted(recipient));
+
+        // MINT_2_EARN_AMOUNT만 받아야 함
+        assertEq(
+            cardToken.balanceOf(recipient),
+            recipientBalanceBefore + MINT_2_EARN_AMOUNT
+        );
+    }
+
+    /// @notice [EN] Tests that mintBaseCardFor NFT owner is recipient, not the caller
+    /// @notice [KR] mintBaseCardFor로 민팅된 NFT의 소유자가 recipient인지 확인
+    function test_MintBaseCardFor_RecipientOwnsNFT() public {
+        address recipient = makeAddr("recipient");
+        BaseCard.CardData memory cardData = _createDummyCardData();
+        string[] memory socialKeys = new string[](0);
+        string[] memory socialValues = new string[](0);
+
+        // Owner가 민팅하지만
+        vm.prank(owner);
+        baseCard.mintBaseCardFor(recipient, cardData, socialKeys, socialValues);
+
+        // NFT는 recipient이 소유
+        assertEq(baseCard.ownerOf(1), recipient);
+        assertNotEq(baseCard.ownerOf(1), owner);
+
+        // Recipient이 NFT 소유자이므로 업데이트 가능
+        vm.prank(recipient);
+        baseCard.updateNickname(1, "NewNickname");
+    }
+
+    /// @notice [EN] Tests mintBaseCardFor with mismatched social keys and values
+    /// @notice [KR] Social keys와 values의 길이가 다를 때 실패하는지 테스트
+    function test_RevertWhen_MismatchedSocialArrays() public {
+        address recipient = makeAddr("recipient");
+        BaseCard.CardData memory cardData = _createDummyCardData();
+
+        string[] memory socialKeys = new string[](2);
+        socialKeys[0] = "x";
+        socialKeys[1] = "github";
+
+        string[] memory socialValues = new string[](1); // 길이 불일치!
+        socialValues[0] = "value1";
+
+        vm.prank(owner);
+        vm.expectRevert("Mismatched social keys and values");
+        baseCard.mintBaseCardFor(recipient, cardData, socialKeys, socialValues);
+    }
 }

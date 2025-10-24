@@ -146,7 +146,7 @@ contract BaseCard is ERC721, Ownable {
         _allowedSocialKeys["farcaster"] = true;
         _allowedSocialKeys["website"] = true;
         _allowedSocialKeys["github"] = true;
-        _allowedSocialKeys["luma"] = true;
+        _allowedSocialKeys["linkedin"] = true;
     }
 
     // =============================================================
@@ -208,6 +208,57 @@ contract BaseCard is ERC721, Ownable {
         cardToken.transfer(msg.sender, MINT_2_EARN_AMOUNT);
 
         emit MintBaseCard(msg.sender, tokenId);
+    }
+
+    /// @notice [TEST ONLY] Owner can mint a BaseCard for a specific address.
+    /// @notice [테스트 전용] Owner가 특정 주소를 대신해서 BaseCard를 민팅합니다.
+    /// @dev This function is intended for testing purposes only.
+    /// @param _recipient The address that will own the minted NFT.
+    /// @param _initialCardData The initial card data for the NFT.
+    /// @param _socialKeys Array of social media keys to link.
+    /// @param _socialValues Array of social media values to link.
+    function mintBaseCardFor(
+        address _recipient,
+        CardData memory _initialCardData,
+        string[] memory _socialKeys,
+        string[] memory _socialValues
+    ) external onlyOwner {
+        if (hasMinted[_recipient]) {
+            revert AlreadyMinted();
+        }
+        // 키와 값 배열의 길이가 일치하는지 확인합니다.
+        if (_socialKeys.length != _socialValues.length) {
+            revert("Mismatched social keys and values");
+        }
+
+        hasMinted[_recipient] = true;
+
+        uint256 tokenId = _nextTokenId++;
+        _cardData[tokenId] = _initialCardData;
+        _safeMint(_recipient, tokenId);
+
+        // 민팅 시점에 소셜 링크를 설정하고 보상을 지급합니다.
+        for (uint i = 0; i < _socialKeys.length; i++) {
+            string memory key = _socialKeys[i];
+            string memory value = _socialValues[i];
+
+            if (!_allowedSocialKeys[key]) revert NotAllowedSocialKey();
+
+            _socials[tokenId][key] = value;
+
+            // 보상 로직: 이 키에 대해 보상을 받은 적이 없다면 지급합니다.
+            if (!_hasReceivedLinkReward[tokenId][key]) {
+                _hasReceivedLinkReward[tokenId][key] = true;
+                cardToken.transfer(_recipient, LINK_2_EARN_AMOUNT);
+            }
+
+            emit SocialLinked(tokenId, key, value);
+        }
+
+        // Mint-to-Earn: Reward the recipient with CARD tokens.
+        cardToken.transfer(_recipient, MINT_2_EARN_AMOUNT);
+
+        emit MintBaseCard(_recipient, tokenId);
     }
 
     /// @notice [MODIFIED] Adds or updates an allowed social link and rewards ONCE per key.

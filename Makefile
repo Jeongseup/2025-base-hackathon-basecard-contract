@@ -7,7 +7,7 @@
 include .env
 export
 
-.PHONY: deploy mint-nft token-uri link-social update-basename update-bio
+.PHONY: deploy mint-nft mint-nft-for token-uri link-social update-basename update-bio
 
 # =============================================================
 #          Deploy Contract
@@ -73,19 +73,42 @@ get-token-decimals:
 
 # Test Data
 NICKNAME="Jeongseup"
+ROLE="Developer"
 BIO='I am Jeongseup, a blockchain developer passionate about decentralized technologies.'
 IMAGE_URI="ipfs://bafybeihsyxzgalb6y4jsqvo4675htm6itxhkbypw6nipukw56biquiuiuu"
 BASENAME="jeongseup.base.eth"
-SOCIAL_KEYS='["x","farcaster"]' SOCIAL_VALUES='["jeongseup","cosmoseup.farcaster.eth"]'
+SOCIAL_KEYS=["x","farcaster"]
+SOCIAL_VALUES=["jeongseup","cosmoseup.farcaster.eth"]
 mint-nft:
 	@echo "⛏️ Minting NFT with social links on $(NETWORK)..."
 	@cast send $(BASE_CARD_ADDRESS) \
-	"mintBaseCard((string,string,string,string),string[],string[])" \
-	"(\"$(NICKNAME)\", \"$(BIO)\", \"$(IMAGE_URI)\", \"$(BASENAME)\")" \
+	"mintBaseCard((string,string,string,string,string),string[],string[])" \
+	"(\"$(IMAGE_URI)\", \"$(NICKNAME)\", \"$(ROLE)\", \"$(BIO)\", \"$(BASENAME)\")" \
 	"$(SOCIAL_KEYS)" \
 	"$(SOCIAL_VALUES)" \
-	--rpc-url "$(NETWORK)" $(PRIVATE_KEY) -vvvv
+	--rpc-url "$(NETWORK)" --private-key $(PRIVATE_KEY) -vvvv
 	@echo "✅ NFT Minted!"	
+	
+## @notice [쓰기/테스트] Owner가 특정 주소를 대신해서 BaseCard NFT를 민팅합니다.
+# Usage: make mint-nft-for RECIPIENT=<address> NICKNAME=<name> ROLE=<role> BIO=<b> IMAGE_URI=<i> BASENAME=<bn>
+RECIPIENT="0x1234567890123456789012345678901234567890"
+NICKNAME="Jeongseup"
+ROLE="Developer"
+BIO='I am Jeongseup, a blockchain developer passionate about decentralized technologies.'
+IMAGE_URI="ipfs://bafybeihsyxzgalb6y4jsqvo4675htm6itxhkbypw6nipukw56biquiuiuu"
+BASENAME="jeongseup.base.eth"
+SOCIAL_KEYS=["x","farcaster"]
+SOCIAL_VALUES=["jeongseup","cosmoseup.farcaster.eth"]
+mint-nft-for:
+	@echo "⛏️ Minting NFT for $(RECIPIENT) on $(NETWORK)..."
+	@cast send $(BASE_CARD_ADDRESS) \
+	"mintBaseCardFor(address,(string,string,string,string,string),string[],string[])" \
+	"$(RECIPIENT)" \
+	"(\"$(IMAGE_URI)\", \"$(NICKNAME)\", \"$(ROLE)\", \"$(BIO)\", \"$(BASENAME)\")" \
+	"$(SOCIAL_KEYS)" \
+	"$(SOCIAL_VALUES)" \
+	--rpc-url "$(NETWORK)" -vvvv
+	@echo "✅ NFT Minted for $(RECIPIENT)!"	
 
 ## @notice [쓰기] NFT에 소셜 링크를 연결합니다.
 # Usage: make link-social TOKEN_ID=<id> KEY=<social_key> VALUE=<social_value>

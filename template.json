@@ -1,0 +1,61 @@
+[
+  {
+    "name": "BaseCard: #1",
+    "image": "ipfs://bafybeiglryob2jaboep47m6ge2m6e26r6sfqqxy2uyhl2bnq2obzhbk7z4",
+    "nickname": "JellyJelly",
+    "role": "Designer",
+    "bio": "I'm JellyJelly, a designer who loves to create beautiful things.",
+    "basename": "jellyjelly.base.eth",
+    "address": "0x1234567890123456789012345678901234567890",
+    "social": {
+      "farcaster": "https://farcaster.xyz/luckyjerry",
+      "x": "https://x.com/luckyjerry",
+      "github": "https://github.com/luckyjerry",
+      "linkedin": "https://www.linkedin.com/in/luckyjerry",
+      "website": "https://luckyjerry.com"
+    }
+  },
+  {
+    "name": "BaseCard: #2",
+    "image": "ipfs://bafybeihsyxzgalb6y4jsqvo4675htm6itxhkbypw6nipukw56biquiuiuu",
+    "nickname": "Jeongseup",
+    "role": "Developer",
+    "bio": "I'm Jeongseup, a developer who loves to code.",
+    "basename": "jeongseup.base.eth",
+    "address": "0x1234567890123456789012345678901234567891",
+    "social": {
+      "x": "https://x.com/jeongseup",
+      "farcaster": "https://farcaster.xyz/jeongseup",
+      "github": "https://github.com/jeongseup",
+      "linkedin": "https://www.linkedin.com/in/jeongseup",
+      "website": "https://jeongseup.com"
+    }
+  },
+  {
+    "name": "BaseCard: #3",
+    "image": "ipfs://bafybeica7djgqo7uhhxdavk45rq5uojwxr454iwejrkguxup3xl2brbfly",
+    "nickname": "Chorang",
+    "role": "Designer",
+    "bio": "I'm Chorang, a designer who loves to create beautiful things.",
+    "basename": "",
+    "address": "0x1234567890123456789012345678901234567892",
+    "social": {
+      "x": "https://x.com/chorang",
+      "farcaster": "https://farcaster.xyz/chorang",
+      "linkedin": "https://www.linkedin.com/in/chorang"
+    }
+  },
+  {
+    "name": "BaseCard: #4",
+    "image": "ipfs://bafybeihnmgjf2fn5ywq6zjkwfaifbdt4yxckpcxcgac2t2ekzl3jlh4jdy",
+    "nickname": "Ddidong",
+    "role": "Marketer",
+    "bio": "I'm Ddidong, a marketer who loves to promote products.",
+    "basename": "marketing-peter.base.eth",
+    "address": "0x1234567890123456789012345678901234567893",
+    "social": {
+      "x": "https://x.com/ddidong",
+      "website": "https://ddidong.com"
+    }
+  }
+]

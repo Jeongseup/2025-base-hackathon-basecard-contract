@@ -14,3 +14,7 @@ docs/
 .env
 .mn
 .password
+
+# NFT output files
+all_nfts_output.json
+temp_nfts.json

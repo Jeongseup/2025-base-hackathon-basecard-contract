@@ -30,7 +30,7 @@ START_ID=1
 END_ID=5
 
 # 출력 파일 설정
-OUTPUT_FILE="all_nfts_output.json"
+OUTPUT_FILE="onchain_cards_output.json"
 TEMP_FILE="temp_nfts.json"
 
 # 기존 파일이 있으면 삭제

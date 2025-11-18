@@ -34,7 +34,8 @@ token-uri:
 	fi
 	@TOKEN_ID=$${TOKEN_ID:-$(filter-out $@,$(MAKECMDGOALS))}; \
 	echo "🔍 Getting tokenURI for Token ID $$TOKEN_ID on $(NETWORK)..."; \
-	cast call $(BASE_CARD_ADDRESS) "tokenURI(uint256)(string)" $$TOKEN_ID --rpc-url "$(NETWORK)"; \
+	RESULT=$$(cast call $(BASE_CARD_ADDRESS) "tokenURI(uint256)(string)" $$TOKEN_ID --rpc-url "$(NETWORK)"); \
+	echo "$$RESULT" |  tr -d '"' | sed 's/data:application\/json;base64,//' | base64 -d | jq . ; \
 	echo "✅ Token URI retrieved!"
 
 ## @notice [조회] 특정 토큰 ID의 소셜 링크 값을 가져옵니다.
@@ -54,61 +55,15 @@ is-allowed-social-key:
 ## @notice [조회] 특정 주소가 이미 민팅했는지 확인합니다.
 # Usage: make check-has-minted ADDRESS=<user_address>
 check-has-minted:
-	@echo "🔍 Checking mint status for $(ADDRESS)..."
-	@cast call $(BASE_CARD_ADDRESS) "hasMinted(address)(bool)" $(ADDRESS) \
-		--rpc-url "$(NETWORK)"
+	@ADDRESS=$(filter-out $@,$(MAKECMDGOALS)); \
+	echo "🔍 Checking mint status for $$ADDRESS..."; \
+	cast call $(BASE_CARD_ADDRESS) "hasMinted(address)(bool)" $$ADDRESS --rpc-url "$(NETWORK)"
 
 ## @notice [조회] CARD 토큰의 Decimals를 가져옵니다.
 # Usage: make get-token-decimals
 get-token-decimals:
 	@echo "🔍 Getting CARD token decimals..."
 	@cast call $(BASE_CARD_ADDRESS) "tokenDecimals()(uint8)" --rpc-url "$(NETWORK)"
-
-# =============================================================
-#         Write Functions (cast send - PRIVATE_KEY 필요)
-# =============================================================
-
-## @notice [쓰기] 새로운 BaseCard NFT를 민팅합니다. (구조체 인자 사용)
-# Usage: make mint-nft NICKNAME=<name> BIO=<b> IMAGE_URI=<i> BASENAME=<bn>
-
-# Test Data
-NICKNAME="Jeongseup"
-ROLE="Developer"
-BIO='I am Jeongseup, a blockchain developer passionate about decentralized technologies.'
-IMAGE_URI="ipfs://bafybeihsyxzgalb6y4jsqvo4675htm6itxhkbypw6nipukw56biquiuiuu"
-BASENAME="jeongseup.base.eth"
-SOCIAL_KEYS=["x","farcaster"]
-SOCIAL_VALUES=["jeongseup","cosmoseup.farcaster.eth"]
-mint-nft:
-	@echo "⛏️ Minting NFT with social links on $(NETWORK)..."
-	@cast send $(BASE_CARD_ADDRESS) \
-	"mintBaseCard((string,string,string,string,string),string[],string[])" \
-	"(\"$(IMAGE_URI)\", \"$(NICKNAME)\", \"$(ROLE)\", \"$(BIO)\", \"$(BASENAME)\")" \
-	"$(SOCIAL_KEYS)" \
-	"$(SOCIAL_VALUES)" \
-	--rpc-url "$(NETWORK)" --private-key $(PRIVATE_KEY) -vvvv
-	@echo "✅ NFT Minted!"	
-	
-## @notice [쓰기/테스트] Owner가 특정 주소를 대신해서 BaseCard NFT를 민팅합니다.
-# Usage: make mint-nft-for RECIPIENT=<address> NICKNAME=<name> ROLE=<role> BIO=<b> IMAGE_URI=<i> BASENAME=<bn>
-RECIPIENT="0x1234567890123456789012345678901234567890"
-NICKNAME="Jeongseup"
-ROLE="Developer"
-BIO='I am Jeongseup, a blockchain developer passionate about decentralized technologies.'
-IMAGE_URI="ipfs://bafybeihsyxzgalb6y4jsqvo4675htm6itxhkbypw6nipukw56biquiuiuu"
-BASENAME="jeongseup.base.eth"
-SOCIAL_KEYS=["x","farcaster"]
-SOCIAL_VALUES=["jeongseup","cosmoseup.farcaster.eth"]
-mint-nft-for:
-	@echo "⛏️ Minting NFT for $(RECIPIENT) on $(NETWORK)..."
-	@cast send $(BASE_CARD_ADDRESS) \
-	"mintBaseCardFor(address,(string,string,string,string,string),string[],string[])" \
-	"$(RECIPIENT)" \
-	"(\"$(IMAGE_URI)\", \"$(NICKNAME)\", \"$(ROLE)\", \"$(BIO)\", \"$(BASENAME)\")" \
-	"$(SOCIAL_KEYS)" \
-	"$(SOCIAL_VALUES)" \
-	--rpc-url "$(NETWORK)" -vvvv
-	@echo "✅ NFT Minted for $(RECIPIENT)!"	
 
 ## @notice [쓰기] NFT에 소셜 링크를 연결합니다.
 # Usage: make link-social TOKEN_ID=<id> KEY=<social_key> VALUE=<social_value>
@@ -168,7 +123,10 @@ wallet-list:
 	@cast wallet list
 
 # import deployer wallet
-#cast wallet import deployer --mnemonic .mn
+wallet-import:
+	@echo "🔑 Importing deployer wallet..."
+	@cast wallet import deployer --mnemonic .mn
+	@echo "✅ Deployer wallet imported!"
 
 # =============================================================
 #          Positional Arguments Handler

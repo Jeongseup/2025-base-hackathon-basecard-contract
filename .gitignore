@@ -4,7 +4,7 @@ out/
 
 # Ignores development broadcast logs
 !/broadcast
-/broadcast/*/31337/
+/broadcast/*/84532/
 /broadcast/**/dry-run/
 
 # Docs
@@ -14,7 +14,3 @@ docs/
 .env
 .mn
 .password
-
-# NFT output files
-all_nfts_output.json
-temp_nfts.json
